@@ -45,10 +45,10 @@
 .btn-theme-toggle {
     background-color: transparent;
     border: 1px solid var(--border-primary);
-    padding: 8px 12px;
+    padding: 8px 16px;
     border-radius: 4px;
     cursor: pointer;
-    font-size: 16px;
+    font-size: 14px;
     transition: background-color 0.2s, border-color 0.2s;
     display: flex;
     align-items: center;
@@ -56,14 +56,21 @@
 }
 
 .btn-language-selector {
-    background-color: transparent;
-    border: 1px solid var(--border-primary);
+    /* Match form input/button sizing and typography */
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     padding: 8px 12px;
     border-radius: 4px;
-    cursor: pointer;
+    /* Use form input variables so this follows light/dark themes */
+    border: 1px solid var(--input-border);
+    background-color: var(--input-bg);
+    color: var(--input-text);
     font-size: 14px;
-    color: var(--text-primary);
-    transition: background-color 0.2s, border-color 0.2s;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, box-shadow 0.12s;
+    min-height: 36px;
 }
 
 .btn-language-selector:hover {
@@ -73,6 +80,13 @@
 
 .btn-language-selector:active {
     background-color: var(--bg-tertiary);
+}
+
+.btn-language-selector:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.14);
+    /* subtle focus ring using accent */
+    border-color: var(--accent-primary);
 }
 
 .btn-theme-toggle:hover {
