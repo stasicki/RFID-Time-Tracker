@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -914,31 +915,23 @@ func (a *App) loadInitFile() error {
 		return err
 	}
 
-	// Parse init file
+	// Parse init file (canonical JSON keys only)
 	var initConfig struct {
 		Pricing struct {
-			WeekdayHourlyRate       int64  `json:"weekdayHourlyRate"`
-			WeekdayHourlyRateLegacy int64  `json:"hourly_rate_weekday"`
-			WeekdayUnlimitedRate    int64  `json:"weekdayUnlimitedRate"`
-			WeekdayUnlimitedLegacy  int64  `json:"unlimited_rate_weekday"`
-			WeekendHourlyRate       int64  `json:"weekendHourlyRate"`
-			WeekendHourlyLegacy     int64  `json:"hourly_rate_weekend"`
-			WeekendUnlimitedRate    int64  `json:"weekendUnlimitedRate"`
-			WeekendUnlimitedLegacy  int64  `json:"unlimited_rate_weekend"`
-			DefaultCurrency         string `json:"defaultCurrency"`
-			CurrencyLegacy          string `json:"currency"`
+			WeekdayHourlyRate    int64  `json:"weekdayHourlyRate"`
+			WeekdayUnlimitedRate int64  `json:"weekdayUnlimitedRate"`
+			WeekendHourlyRate    int64  `json:"weekendHourlyRate"`
+			WeekendUnlimitedRate int64  `json:"weekendUnlimitedRate"`
+			DefaultCurrency      string `json:"defaultCurrency"`
 		} `json:"pricing"`
 		Discounts []struct {
-			Name                     string `json:"name"`
-			Type                     string `json:"type"`
-			Value                    int64  `json:"value"`
-			AppliesToHourly          *int   `json:"appliesToHourly"`
-			AppliesToHourlyLegacy    *int   `json:"applies_to_hourly"`
-			AppliesToUnlimited       *int   `json:"appliesToUnlimited"`
-			AppliesToUnlimitedLegacy *int   `json:"applies_to_unlimited"`
-			IsActive                 *int   `json:"isActive"`
-			IsActiveLegacy           *int   `json:"is_active"`
-			Description              string `json:"description"`
+			Name               string `json:"name"`
+			Type               string `json:"type"`
+			Value              int64  `json:"value"`
+			AppliesToHourly    *int   `json:"appliesToHourly"`
+			AppliesToUnlimited *int   `json:"appliesToUnlimited"`
+			IsActive           *int   `json:"isActive"`
+			Description        string `json:"description"`
 		} `json:"discounts"`
 	}
 
@@ -946,75 +939,60 @@ func (a *App) loadInitFile() error {
 		return err
 	}
 
-	getIntValue := func(primary *int, legacy *int, defaultValue int) int {
-		if primary != nil {
-			return *primary
-		}
-		if legacy != nil {
-			return *legacy
-		}
-		return defaultValue
-	}
-
+	// Validate required pricing fields (canonical keys only)
 	pricing := initConfig.Pricing
-	weekdayHourly := pricing.WeekdayHourlyRate
-	if weekdayHourly == 0 && pricing.WeekdayHourlyRateLegacy != 0 {
-		weekdayHourly = pricing.WeekdayHourlyRateLegacy
+	if pricing.WeekdayHourlyRate == 0 {
+		return fmt.Errorf("init.json: missing or invalid required field 'pricing.weekdayHourlyRate'")
 	}
-	weekdayUnlimited := pricing.WeekdayUnlimitedRate
-	if weekdayUnlimited == 0 && pricing.WeekdayUnlimitedLegacy != 0 {
-		weekdayUnlimited = pricing.WeekdayUnlimitedLegacy
+	if pricing.WeekdayUnlimitedRate == 0 {
+		return fmt.Errorf("init.json: missing or invalid required field 'pricing.weekdayUnlimitedRate'")
 	}
-	weekendHourly := pricing.WeekendHourlyRate
-	if weekendHourly == 0 && pricing.WeekendHourlyLegacy != 0 {
-		weekendHourly = pricing.WeekendHourlyLegacy
+	if pricing.WeekendHourlyRate == 0 {
+		return fmt.Errorf("init.json: missing or invalid required field 'pricing.weekendHourlyRate'")
 	}
-	weekendUnlimited := pricing.WeekendUnlimitedRate
-	if weekendUnlimited == 0 && pricing.WeekendUnlimitedLegacy != 0 {
-		weekendUnlimited = pricing.WeekendUnlimitedLegacy
+	if pricing.WeekendUnlimitedRate == 0 {
+		return fmt.Errorf("init.json: missing or invalid required field 'pricing.weekendUnlimitedRate'")
 	}
-	defaultCurrency := pricing.DefaultCurrency
-	if defaultCurrency == "" && pricing.CurrencyLegacy != "" {
-		defaultCurrency = pricing.CurrencyLegacy
+	if pricing.DefaultCurrency == "" {
+		return fmt.Errorf("init.json: missing required field 'pricing.defaultCurrency'")
 	}
 
-	currentPricing, err := a.GetPricing()
-	if err == nil {
-		if weekdayHourly == 0 {
-			weekdayHourly = currentPricing.WeekdayHourlyRate
-		}
-		if weekdayUnlimited == 0 {
-			weekdayUnlimited = currentPricing.WeekdayUnlimitedRate
-		}
-		if weekendHourly == 0 {
-			weekendHourly = currentPricing.WeekendHourlyRate
-		}
-		if weekendUnlimited == 0 {
-			weekendUnlimited = currentPricing.WeekendUnlimitedRate
-		}
-		if defaultCurrency == "" {
-			defaultCurrency = currentPricing.DefaultCurrency
-		}
-		_ = a.UpdatePricing(Pricing{
-			WeekdayHourlyRate:    weekdayHourly,
-			WeekdayUnlimitedRate: weekdayUnlimited,
-			WeekendHourlyRate:    weekendHourly,
-			WeekendUnlimitedRate: weekendUnlimited,
-			DefaultCurrency:      defaultCurrency,
-		})
-	}
+	// Apply pricing from canonical fields
+	_ = a.UpdatePricing(Pricing{
+		WeekdayHourlyRate:    pricing.WeekdayHourlyRate,
+		WeekdayUnlimitedRate: pricing.WeekdayUnlimitedRate,
+		WeekendHourlyRate:    pricing.WeekendHourlyRate,
+		WeekendUnlimitedRate: pricing.WeekendUnlimitedRate,
+		DefaultCurrency:      pricing.DefaultCurrency,
+	})
 
-	// Insert discounts
+	// Insert discounts (require canonical fields)
 	now := time.Now().UTC().Format(time.RFC3339)
-	for _, d := range initConfig.Discounts {
-		appliesToHourly := getIntValue(d.AppliesToHourly, d.AppliesToHourlyLegacy, 1)
-		appliesToUnlimited := getIntValue(d.AppliesToUnlimited, d.AppliesToUnlimitedLegacy, 1)
-		isActive := getIntValue(d.IsActive, d.IsActiveLegacy, 1)
+	for i, d := range initConfig.Discounts {
+		if d.Name == "" {
+			return fmt.Errorf("init.json: discounts[%d].name is required", i)
+		}
+		if d.Type == "" {
+			return fmt.Errorf("init.json: discounts[%d].type is required", i)
+		}
+		if d.Value == 0 {
+			return fmt.Errorf("init.json: discounts[%d].value is required and must be non-zero", i)
+		}
+		if d.AppliesToHourly == nil {
+			return fmt.Errorf("init.json: discounts[%d].appliesToHourly is required", i)
+		}
+		if d.AppliesToUnlimited == nil {
+			return fmt.Errorf("init.json: discounts[%d].appliesToUnlimited is required", i)
+		}
+		if d.IsActive == nil {
+			return fmt.Errorf("init.json: discounts[%d].isActive is required", i)
+		}
+
 		_, err := a.db.Exec(`
 			INSERT OR IGNORE INTO discounts 
 			(name, description, type, value, applies_to_hourly, applies_to_unlimited, is_active, created_at, updated_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-		`, d.Name, d.Description, d.Type, d.Value, appliesToHourly, appliesToUnlimited, isActive, now, now)
+		`, d.Name, d.Description, d.Type, d.Value, *d.AppliesToHourly, *d.AppliesToUnlimited, *d.IsActive, now, now)
 		if err != nil {
 			return err
 		}
