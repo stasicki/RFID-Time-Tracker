@@ -1,0 +1,8 @@
+build/bin
+node_modules
+frontend/dist
+frontend/wailsjs/
+rfid-time-tracker.db
+rfid-time-tracker.db-shm
+rfid-time-tracker.db-wal
+rfid-time-tracker.exe

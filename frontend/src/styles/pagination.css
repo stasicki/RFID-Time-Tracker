@@ -1,0 +1,61 @@
+/* Pagination Controls */
+
+.pagination-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 15px;
+    padding: 10px;
+    background-color: var(--bg-secondary);
+    border-radius: 4px;
+    transition: background-color 0.3s;
+}
+
+.pagination-btn {
+    background-color: var(--accent-primary);
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    transition: background-color 0.2s;
+}
+
+.pagination-btn:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+}
+
+.pagination-btn:disabled {
+    background-color: var(--text-muted);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.pagination-info {
+    min-width: 120px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.pagination-pagesize {
+    background-color: var(--bg-tertiary);
+    color: var(--input-text);
+    border: 1px solid var(--border-primary);
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+.pagination-pagesize:hover {
+    background-color: var(--bg-primary);
+}
+
+.pagination-pagesize option {
+    background-color: var(--bg-secondary);
+    color: var(--input-text);
+}

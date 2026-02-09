@@ -1,0 +1,13 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "rfid-time-tracker",
+  "outputfilename": "rfid-time-tracker",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "Paweł Stasicki",
+    "email": "p.stasicki@gmail.com"
+  }
+}

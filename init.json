@@ -1,0 +1,38 @@
+{
+    "pricing": {
+        "weekdayHourlyRate": 2000,
+        "weekdayUnlimitedRate": 3800,
+        "weekendHourlyRate": 2500,
+        "weekendUnlimitedRate": 4800,
+        "defaultCurrency": "PLN"
+    },
+    "discounts": [
+        {
+            "name": "Niepełnosprawność -50%",
+            "description": "50% zniżki dla osób z orzeczeniem o niepełnosprawności",
+            "type": "percent",
+            "value": 50,
+            "appliesToHourly": 1,
+            "appliesToUnlimited": 1,
+            "isActive": 1
+        },
+        {
+            "name": "KDR -5 PLN",
+            "description": "Zniżka KDR -5 PLN (kwota stała)",
+            "type": "fixed_money",
+            "value": 500,
+            "appliesToHourly": 0,
+            "appliesToUnlimited": 1,
+            "isActive": 1
+        },
+        {
+            "name": "KDR -30 min",
+            "description": "Zniżka KDR -30 minut gratis",
+            "type": "fixed_minutes",
+            "value": 30,
+            "appliesToHourly": 1,
+            "appliesToUnlimited": 0,
+            "isActive": 1
+        }
+    ]
+}
