@@ -90,6 +90,35 @@ build/bin/
 
 ---
 
+## init.json schema (canonical)
+
+This application accepts a single, canonical `init.json` format used during the first-run seeding process. Legacy snake_case keys (for example `hourly_rate_weekday`, `applies_to_hourly`, `is_active`, etc.) are no longer supported.
+
+Required `pricing` fields:
+
+- `weekdayHourlyRate` (integer) — price in cents for hourly weekday rate
+- `weekdayUnlimitedRate` (integer) — price in cents for unlimited weekday rate
+- `weekendHourlyRate` (integer) — price in cents for hourly weekend rate
+- `weekendUnlimitedRate` (integer) — price in cents for unlimited weekend rate
+- `defaultCurrency` (string) — currency code, e.g. `PLN`
+
+`discounts` is an array of discount objects. Each discount must include the canonical fields:
+
+- `name` (string)
+- `type` (string) — e.g. `percent`, `fixed_money`, `fixed_minutes`
+- `value` (integer)
+- `appliesToHourly` (0 or 1)
+- `appliesToUnlimited` (0 or 1)
+- `isActive` (0 or 1)
+- `description` (string) — optional
+
+If a required canonical field is missing or invalid, the application will fail fast during startup seeding with an error indicating the missing field.
+
+If you need to convert older `init.json` files that use legacy keys, update them to the canonical keys before running the application.
+
+
+---
+
 ## License
 
 This project is licensed under the **MIT License** — see the `LICENSE.md`
