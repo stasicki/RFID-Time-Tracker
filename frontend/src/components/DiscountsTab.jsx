@@ -374,31 +374,33 @@ export function DiscountsTab() {
                                             <span style={{ color: 'var(--error)' }}>✗</span>
                                         )}
                                     </td>
-                                    <td style={{ display: 'flex', gap: '6px', justifyContent: 'flex-start', alignItems: 'center' }}>
-                                        <button
-                                            className="btn btn-table-action"
-                                            onClick={() => openEditForm(discount)}
-                                            title={t('pricing.discountsEdit')}
-                                            aria-label={t('pricing.discountsEdit')}
-                                        >
-                                            {ACTION_ICONS.EDIT}
-                                        </button>
-                                        <button
-                                            className="btn btn-table-action"
-                                            onClick={() => handleToggleActive(discount)}
-                                            title={discount.isActive ? t('pricing.discountsDeactivate') : t('pricing.discountsActivate')}
-                                            aria-label={discount.isActive ? t('pricing.discountsDeactivate') : t('pricing.discountsActivate')}
-                                        >
-                                            {discount.isActive ? ACTION_ICONS.DEACTIVATE : ACTION_ICONS.ACTIVATE}
-                                        </button>
-                                        <button
-                                            className="btn btn-table-action btn-danger"
-                                            onClick={() => handleDelete(discount)}
-                                            title={t('pricing.discountsDelete')}
-                                            aria-label={t('pricing.discountsDelete')}
-                                        >
-                                            {ACTION_ICONS.DELETE}
-                                        </button>
+                                    <td>
+                                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-start', alignItems: 'center' }}>
+                                            <button
+                                                className="btn btn-table-action"
+                                                onClick={() => openEditForm(discount)}
+                                                title={t('pricing.discountsEdit')}
+                                                aria-label={t('pricing.discountsEdit')}
+                                            >
+                                                {ACTION_ICONS.EDIT}
+                                            </button>
+                                            <button
+                                                className="btn btn-table-action"
+                                                onClick={() => handleToggleActive(discount)}
+                                                title={discount.isActive ? t('pricing.discountsDeactivate') : t('pricing.discountsActivate')}
+                                                aria-label={discount.isActive ? t('pricing.discountsDeactivate') : t('pricing.discountsActivate')}
+                                            >
+                                                {discount.isActive ? ACTION_ICONS.DEACTIVATE : ACTION_ICONS.ACTIVATE}
+                                            </button>
+                                            <button
+                                                className="btn btn-table-action btn-danger"
+                                                onClick={() => handleDelete(discount)}
+                                                title={t('pricing.discountsDelete')}
+                                                aria-label={t('pricing.discountsDelete')}
+                                            >
+                                                {ACTION_ICONS.DELETE}
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
