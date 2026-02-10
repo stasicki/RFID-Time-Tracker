@@ -1,0 +1,102 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  GO_VERSION: "1.25.x"
+  NODE_VERSION: "20.x"
+  WAILS_VERSION: "v2.10.1"
+  APP_NAME: "rfid-time-tracker"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows/amd64
+            artifact: rfid-time-tracker-windows-amd64.exe
+            out: rfid-time-tracker.exe
+
+          - os: ubuntu-latest
+            platform: linux/amd64
+            artifact: rfid-time-tracker-linux-amd64
+            out: rfid-time-tracker
+
+          - os: ubuntu-latest
+            platform: linux/arm64
+            artifact: rfid-time-tracker-linux-arm64
+            out: rfid-time-tracker
+
+          - os: macos-14
+            platform: darwin/arm64
+            artifact: rfid-time-tracker-darwin-arm64
+            out: rfid-time-tracker
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Wails CLI
+        shell: bash
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@${WAILS_VERSION}
+
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build app
+        shell: bash
+        run: |
+          wails build -clean \
+            -platform ${{ matrix.platform }} \
+            -o "${{ matrix.out }}"
+
+          mkdir -p dist
+          cp build/bin/${{ matrix.out }} dist/${{ matrix.artifact }}
+
+          if [ "${{ runner.os }}" != "Windows" ]; then
+            chmod +x dist/${{ matrix.artifact }}
+          fi
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/**/*
+          generate_release_notes: true
