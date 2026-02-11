@@ -119,6 +119,7 @@ export function BillingModal({ session, onConfirm, onCancel }) {
                 <div className="modal-body">
                     <div className="session-info">
                         <p><strong>{t('ops.cardId')}:</strong> {session.cardId}</p>
+                        <p><strong>{t('billing.participants')}:</strong> ×{session.participantsCount || 1}</p>
                         <p><strong>{t('ops.duration')}:</strong> {formatDuration(session.durationSec || 0)}</p>
                     </div>
 

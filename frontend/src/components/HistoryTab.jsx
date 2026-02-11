@@ -98,6 +98,7 @@ export function HistoryTab({
                                 <th>{t('history.table.end')}</th>
                                 <th>{t('history.table.duration')}</th>
                                 <th>{t('history.table.card')}</th>
+                                <th>{t('history.table.participants')}</th>
                                 <th>{t('history.table.amount')}</th>
                                 <th>{t('history.table.status')}</th>
                             </tr>
@@ -127,6 +128,7 @@ export function HistoryTab({
                                     <td>{item.endedAt ? new Date(item.endedAt).toLocaleString() : t('history.noEndTime')}</td>
                                     <td>{formatDuration(item.durationSec)}</td>
                                     <td>{item.cardId}</td>
+                                    <td title={t('history.table.participants')}>×{item.participantsCount || 1}</td>
                                     <td>{formatAmount(item.amount, item.amountCurrency)}</td>
                                     <td>{item.endedAt ? t('history.statusClosed') : t('history.statusActive')}</td>
                                 </tr>
