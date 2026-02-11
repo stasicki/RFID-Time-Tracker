@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, forwardRef, useImperativeHandle } from 'react'
 import { useLanguage } from '../hooks/useLanguage'
 import { useConfirm } from '../hooks/useConfirm'
 import { deleteDiscount, getCurrency, listDiscounts, upsertDiscount } from '../api'
@@ -15,7 +15,7 @@ const ACTION_ICONS = {
 /**
  * DiscountsTab - Admin interface for managing discounts
  */
-export function DiscountsTab() {
+export const DiscountsTab = forwardRef(function DiscountsTab(_props, ref) {
     const { t } = useLanguage()
     const confirm = useConfirm()
     const [discounts, setDiscounts] = useState([])
@@ -61,6 +61,10 @@ export function DiscountsTab() {
             setIsLoading(false)
         }
     }
+
+    useImperativeHandle(ref, () => ({
+        refresh: () => loadDiscounts()
+    }))
 
     const resetForm = () => {
         setEditingId(null)
@@ -412,6 +416,6 @@ export function DiscountsTab() {
             </div>
         </div>
     )
-}
+})
 
-export default DiscountsTab
+export default DiscountsTab;

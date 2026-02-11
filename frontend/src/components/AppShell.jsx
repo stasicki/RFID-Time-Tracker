@@ -6,7 +6,8 @@ import {
     startSession,
     stopSession,
     stopSessionByCardID,
-    stopSessionWithBilling
+    stopSessionWithBilling,
+    getSessionById
 } from '../api'
 import { useGlobalRFIDScan } from '../hooks/useGlobalRFIDScan'
 import { useTheme } from '../hooks/useTheme'
@@ -69,19 +70,28 @@ export function AppShell() {
 
     // ===== Load Functions =====
     const loadActiveSessions = async () => {
+        const reqId = ++requestSeq.current.active
         try {
             setLoading(prev => ({ ...prev, active: true }))
             const result = await getActiveSessionsPaged(pagination.active.pageSize, pagination.active.page)
+            if (requestSeq.current.active !== reqId) return null
             setActiveSessions(result.items || [])
             updatePaginationState('active', { total: result.total })
+            return result
         } catch (err) {
-            showToast(String(err), false)
+            if (requestSeq.current.active === reqId) {
+                showToast(String(err), false)
+            }
         } finally {
-            setLoading(prev => ({ ...prev, active: false }))
+            if (requestSeq.current.active === reqId) {
+                setLoading(prev => ({ ...prev, active: false }))
+            }
         }
+        return null
     }
 
     const loadHistory = async () => {
+        const reqId = ++requestSeq.current.history
         try {
             setLoading(prev => ({ ...prev, history: true }))
             const result = await getSessionHistoryPaged(
@@ -91,46 +101,79 @@ export function AppShell() {
                 pagination.history.from,
                 pagination.history.to
             )
+            if (requestSeq.current.history !== reqId) return
             setHistoryRows(result.items || [])
             updatePaginationState('history', { total: result.total })
         } catch (err) {
-            showToast(String(err), false)
+            if (requestSeq.current.history === reqId) {
+                showToast(String(err), false)
+            }
         } finally {
-            setLoading(prev => ({ ...prev, history: false }))
+            if (requestSeq.current.history === reqId) {
+                setLoading(prev => ({ ...prev, history: false }))
+            }
         }
     }
 
     // ===== Refresh Logic =====
-    const refreshAll = async () => {
-        await loadActiveSessions()
-        if (scannedCardId) {
-            try {
-                const session = await getActiveSessionByCardID(scannedCardId)
-                setActiveSessionForCard(session)
-            } catch (err) {
-                console.error('Failed to refresh scanned card:', err)
+    // Refresh only the data relevant to the current tab.
+    const refreshCurrentTab = async () => {
+        const tab = activeTab
+
+        if (tab === 'activeSessions') {
+            await loadActiveSessions()
+        } else if (tab === 'ops') {
+            const cardId = scannedCardId
+            if (cardId) {
+                try {
+                    const session = await getActiveSessionByCardID(cardId)
+                    setActiveSessionForCard(session)
+                    if (session) {
+                        setParticipantsCountText(String(session.participantsCount || 1))
+                        setParticipantsError('')
+                    }
+                } catch (err) {
+                    console.error('Failed to refresh scanned card:', err)
+                }
             }
-        }
-        if (activeTab === 'history') {
+        } else if (tab === 'history') {
             await loadHistory()
+        } else if (tab === 'pricing') {
+            await pricingTabRef.current?.refreshCurrent?.()
         }
+        // other tabs: no-op
     }
 
     // ===== Action Handlers =====
-    const handleStartSession = async () => {
+    const handleStartSession = async (countOverrideText) => {
         if (!scannedCardId) {
             showToast(t('errors.noCardSelected'), false)
             return
         }
 
+        const rawText = typeof countOverrideText === 'string' ? countOverrideText : participantsCountText
+        const trimmed = rawText.trim()
+        const normalized = trimmed === '' ? '1' : trimmed
+        const isValid = /^[1-9][0-9]*$/.test(normalized)
+        if (!isValid) {
+            setParticipantsError(t('errors.participantsInvalid'))
+            return
+        }
+
+        const count = parseInt(normalized, 10)
+        setParticipantsError('')
+
         try {
-            await startSession(scannedCardId)
+            await startSession(scannedCardId, count)
             showToast(t('session.started'), true)
-            // Refresh
-            await refreshAll()
+            if (activeTab === 'activeSessions') {
+                await loadActiveSessions()
+            }
             // Update active session for this card
             const session = await getActiveSessionByCardID(scannedCardId)
             setActiveSessionForCard(session)
+            setParticipantsCountText('1')
+            setParticipantsError('')
         } catch (err) {
             showToast(String(err), false)
         }
@@ -161,7 +204,11 @@ export function AppShell() {
             await stopSessionWithBilling(billingModalSession.id, billing)
             showToast(`${t('session.stopped')}: #${billingModalSession.id}`, true)
             setBillingModalSession(null)
-            await refreshAll()
+            if (activeTab === 'activeSessions') {
+                await loadActiveSessions()
+            } else if (activeTab === 'history') {
+                await loadHistory()
+            }
             setScannedCardId(null)
             setActiveSessionForCard(null)
         } catch (err) {
@@ -173,31 +220,20 @@ export function AppShell() {
         setBillingModalSession(null)
     }
 
-    // ===== Polling (10s interval, background refresh) =====
+    // ===== Load on Tab Change =====
     useEffect(() => {
-        // Continue polling all lists in background regardless of active tab
-        const interval = setInterval(() => {
-            try {
-                refreshAll()
-            } catch (err) {
-                console.error('Polling error:', err)
-            }
-        }, 10000)
-
-        return () => clearInterval(interval)
-    }, [scannedCardId, refreshAll])
-
-    // ===== Initial Load =====
-    useEffect(() => {
-        loadActiveSessions()
-    }, [])
+        if (activeTab === 'activeSessions') {
+            loadActiveSessions()
+        } else if (activeTab === 'history') {
+            loadHistory()
+        } else if (activeTab === 'pricing') {
+            pricingTabRef.current?.refreshCurrent?.()
+        }
+    }, [activeTab])
 
     // ===== Tab Change Handler =====
     const handleTabChange = (tab) => {
         setActiveTab(tab)
-        if (tab === 'history') {
-            loadHistory()
-        }
     }
 
     // ===== Navigation helpers =====
@@ -282,7 +318,7 @@ export function AppShell() {
                 <div className="header-controls">
                     <LanguageSelector />
                     <ThemeToggleButton />
-                    <button className="btn-refresh" onClick={refreshAll}>{t('header.refresh')}</button>
+                    <button className="btn-refresh" onClick={refreshCurrentTab}>{t('header.refresh')}</button>
                 </div>
             </header>
 
@@ -364,7 +400,7 @@ export function AppShell() {
                 )}
 
                 {activeTab === 'pricing' && (
-                    <PricingTab />
+                    <PricingTab ref={pricingTabRef} />
                 )}
             </div>
 
