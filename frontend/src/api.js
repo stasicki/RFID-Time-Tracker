@@ -13,11 +13,12 @@ import {
   StopSession,
   StopSessionByCardID,
   ForceStop,
+  CalculateFee,
   GetPricing,
   UpdatePricing,
   GetCurrency,
   SetCurrency,
-  CalculateFee,
+  GetSessionByID,
   StopSessionWithBilling,
   ListDiscounts,
   UpsertDiscount,
@@ -72,12 +73,16 @@ export async function getSessionHistoryPaged(pageSize = 50, pageNum = 1, query =
  * Wrapper for StartSession - start a session for a card ID
  * @returns {Promise<Session>}
  */
-export async function startSession(cardId) {
+export async function startSession(cardId, participantsCount = 1) {
   if (!cardId) {
     throw new Error('Card ID required')
   }
+  const count = Number(participantsCount) || 0
+  if (count < 1) {
+    throw new Error('Participants count must be at least 1')
+  }
   try {
-    return await StartSession(cardId)
+    return await StartSession(cardId, count)
   } catch (err) {
     throw new Error(`Failed to start session: ${err}`)
   }

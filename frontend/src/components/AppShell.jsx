@@ -39,6 +39,10 @@ export function AppShell() {
     const [scannedCardId, setScannedCardId] = useState(null)
     const [activeSessionForCard, setActiveSessionForCard] = useState(null)
 
+    // ===== Participants State =====
+    const [participantsCountText, setParticipantsCountText] = useState('1')
+    const [participantsError, setParticipantsError] = useState('')
+
     // ===== Pagination State =====
     const [pagination, setPagination] = useState({
         active: { page: 1, pageSize: 25, total: 0 },
@@ -49,16 +53,34 @@ export function AppShell() {
     const [activeSessions, setActiveSessions] = useState([])
     const [historyRows, setHistoryRows] = useState([])
     const [loading, setLoading] = useState({})
+    const requestSeq = useRef({ active: 0, history: 0 })
 
     // ===== Billing Modal State =====
     const [billingModalSession, setBillingModalSession] = useState(null)
 
     // ===== Form Input Refs =====
     const startBtnRef = useRef(null)
+    const pricingTabRef = useRef(null)
 
     // ===== Helper Functions =====
     const showToast = (message, isSuccess = true) => {
         setToast({ message, isSuccess })
+    }
+
+    const handleParticipantsChange = (text) => {
+        setParticipantsCountText(text)
+        setParticipantsError('')
+    }
+
+    const handleParticipantsBlur = () => {
+        if (participantsCountText.trim() === '') {
+            setParticipantsCountText('1')
+        }
+    }
+
+    const handleQuickSelect = (value) => {
+        setParticipantsCountText(String(value))
+        setParticipantsError('')
     }
 
     const updatePaginationState = (listType, updates) => {
@@ -243,6 +265,8 @@ export function AppShell() {
             const session = await getActiveSessionByCardID(cardId)
             setScannedCardId(cardId)
             setActiveSessionForCard(session)
+            setParticipantsCountText(String(session?.participantsCount || 1))
+            setParticipantsError('')
             setActiveTab('ops')
             showToast(`${t('card.selected')}: ${cardId}`, true)
             try {
@@ -286,6 +310,8 @@ export function AppShell() {
     const handleClearSelected = () => {
         setScannedCardId(null)
         setActiveSessionForCard(null)
+        setParticipantsCountText('1')
+        setParticipantsError('')
         // Try to restore focus to scan input if safe
         try {
             const active = document.activeElement
@@ -367,9 +393,14 @@ export function AppShell() {
                         scanBar={<ScanBar onScan={handleScan} />}
                         scannedCardId={scannedCardId}
                         activeSessionForCard={activeSessionForCard}
+                        participantsCountText={participantsCountText}
+                        participantsError={participantsError}
                         onClearSelected={handleClearSelected}
                         onStartSession={handleStartSession}
                         onStopSession={handleStopSession}
+                        onParticipantsChange={handleParticipantsChange}
+                        onParticipantsBlur={handleParticipantsBlur}
+                        onQuickSelect={handleQuickSelect}
                         startBtnRef={startBtnRef}
                     />
                 )}
