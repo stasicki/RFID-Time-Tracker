@@ -22,9 +22,6 @@ It is **not affiliated with or derived from that software**.
 - **Session History**  
   Full history of sessions with timestamps and duration.
 
-- **Card Management**  
-  View registered cards and their current status.
-
 - **Offline-first**  
   SQLite local database — no network required.
 
@@ -92,7 +89,7 @@ build/bin/
 
 ## init.json schema (canonical)
 
-This application accepts a single, canonical `init.json` format used during the first-run seeding process. Legacy snake_case keys (for example `hourly_rate_weekday`, `applies_to_hourly`, `is_active`, etc.) are no longer supported.
+This application accepts a single, canonical `init.json` format used during the first-run seeding process.
 
 Required `pricing` fields:
 

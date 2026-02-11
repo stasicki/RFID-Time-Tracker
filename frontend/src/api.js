@@ -13,11 +13,12 @@ import {
   StopSession,
   StopSessionByCardID,
   ForceStop,
+  CalculateFee,
   GetPricing,
   UpdatePricing,
   GetCurrency,
   SetCurrency,
-  CalculateFee,
+  GetSessionByID,
   StopSessionWithBilling,
   ListDiscounts,
   UpsertDiscount,
@@ -72,12 +73,16 @@ export async function getSessionHistoryPaged(pageSize = 50, pageNum = 1, query =
  * Wrapper for StartSession - start a session for a card ID
  * @returns {Promise<Session>}
  */
-export async function startSession(cardId) {
+export async function startSession(cardId, participantsCount = 1) {
   if (!cardId) {
     throw new Error('Card ID required')
   }
+  const count = Number(participantsCount) || 0
+  if (count < 1) {
+    throw new Error('Participants count must be at least 1')
+  }
   try {
-    return await StartSession(cardId)
+    return await StartSession(cardId, count)
   } catch (err) {
     throw new Error(`Failed to start session: ${err}`)
   }
@@ -112,6 +117,16 @@ export async function stopSessionByCardID(cardId) {
  */
 export async function forceStop(sessionId) {
   return stopSession(sessionId)
+}
+
+// Get a fresh server-side snapshot of a session (with up-to-date duration)
+export async function getSessionById(sessionId) {
+  if (!sessionId) throw new Error('Session ID required')
+  try {
+    return await GetSessionByID(sessionId)
+  } catch (err) {
+    throw new Error(`Failed to load session: ${err}`)
+  }
 }
 
 /**
@@ -169,7 +184,8 @@ export async function setCurrency(currencyCode) {
  */
 export async function calculateFee(payload) {
   try {
-    return await CalculateFee(payload)
+    const payloadWithDefaults = { participantsCount: 1, ...payload }
+    return await CalculateFee(payloadWithDefaults)
   } catch (err) {
     throw new Error(`Failed to calculate fee: ${err}`)
   }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, forwardRef, useImperativeHandle, useRef } from 'react'
 import '../styles/tabs.css'
 import { useLanguage } from '../hooks/useLanguage'
 import { getPricing, updatePricing } from '../api'
@@ -7,7 +7,7 @@ import { DiscountsTab } from './DiscountsTab'
 /**
  * Pricing Tab - Configure pricing rates and currency
  */
-export function PricingTab() {
+export const PricingTab = forwardRef(function PricingTab(_props, ref) {
     const { t } = useLanguage()
     const [activeSubTab, setActiveSubTab] = useState('rates') // 'rates' or 'discounts'
     const [pricing, setPricing] = useState(null)
@@ -22,6 +22,8 @@ export function PricingTab() {
     const [hourlyWeekend, setHourlyWeekend] = useState('')
     const [unlimitedWeekend, setUnlimitedWeekend] = useState('')
     const [currency, setCurrency] = useState('PLN')
+
+    const discountsRef = useRef(null)
 
     // Load pricing on mount
     useEffect(() => {
@@ -46,6 +48,17 @@ export function PricingTab() {
             setIsLoading(false)
         }
     }
+
+    useImperativeHandle(ref, () => ({
+        refreshCurrent: async () => {
+            if (activeSubTab === 'discounts') {
+                return discountsRef.current?.refresh?.()
+            }
+            return loadPricing()
+        },
+        refreshPricing: () => loadPricing(),
+        refreshDiscounts: () => discountsRef.current?.refresh?.()
+    }))
 
     const handleSave = async (e) => {
         e.preventDefault()
@@ -287,9 +300,9 @@ export function PricingTab() {
 
                 {/* Discounts Tab Content */}
                 {activeSubTab === 'discounts' && (
-                    <DiscountsTab />
+                    <DiscountsTab ref={discountsRef} />
                 )}
             </div>
         </div>
     )
-}
+})

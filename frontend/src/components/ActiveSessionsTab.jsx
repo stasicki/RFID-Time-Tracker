@@ -50,7 +50,8 @@ export function ActiveSessionsTab({
                         durationSeconds: durationSec,
                         pricingMode: 'hourly',
                         discountDisability: false,
-                        discountKDR: false
+                        discountKDR: false,
+                        participantsCount: session.participantsCount || 1
                     })
                     newEstimates[session.id] = result.amount / 100
                 } catch (err) {
@@ -93,6 +94,7 @@ export function ActiveSessionsTab({
                             <thead>
                                 <tr>
                                     <th>{t('activeSessions.table.duration')}</th>
+                                    <th>{t('activeSessions.table.participants')}</th>
                                     <th>{t('activeSessions.estimatedCost')}</th>
                                     <th>{t('activeSessions.table.card')}</th>
                                     <th>{t('activeSessions.table.action')}</th>
@@ -106,6 +108,9 @@ export function ActiveSessionsTab({
                                         style={{ cursor: 'pointer' }}
                                     >
                                         <td>{formatDuration(getSessionDurationSec(session))}</td>
+                                        <td title={t('activeSessions.table.participants')} style={{ whiteSpace: 'nowrap' }}>
+                                            ×{session.participantsCount || 1}
+                                        </td>
                                         <td>
                                             {estimates[session.id] !== undefined ? (
                                                 <span title={t('activeSessions.estimatedCostNote')}>

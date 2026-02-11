@@ -90,6 +90,10 @@ export function HistoryDetailModal({ item, onClose }) {
                             <span className="detail-value">{item.cardId}</span>
                         </div>
                         <div className="detail-row">
+                            <span className="detail-label">{t('history.detail.participants')}:</span>
+                            <span className="detail-value">×{item.participantsCount || 1}</span>
+                        </div>
+                        <div className="detail-row">
                             <span className="detail-label">{t('history.detail.startTime')}:</span>
                             <span className="detail-value">{formatDateTime(item.startedAt)}</span>
                         </div>

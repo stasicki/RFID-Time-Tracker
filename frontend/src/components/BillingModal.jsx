@@ -16,6 +16,7 @@ export function BillingModal({ session, onConfirm, onCancel }) {
     const [feeCalculation, setFeeCalculation] = useState(null)
     const [currency, setCurrency] = useState('PLN')
     const [isCalculating, setIsCalculating] = useState(false)
+    const [calcError, setCalcError] = useState('')
 
     // Load currency and discounts on mount
     useEffect(() => {
@@ -67,17 +68,22 @@ export function BillingModal({ session, onConfirm, onCancel }) {
         if (!session) return
 
         setIsCalculating(true)
+        setCalcError('')
         try {
+            const durationSeconds = session.durationSec ?? session.duration ?? session.Duration ?? 0
             const payload = {
                 startedAt: session.startedAt,
-                durationSeconds: session.durationSec || 0,
+                durationSeconds,
                 pricingMode,
-                discountIds: selectedDiscountIds
+                discountIds: selectedDiscountIds,
+                participantsCount: session.participantsCount || 1
             }
             const result = await calculateFee(payload)
             setFeeCalculation(result)
         } catch (err) {
             console.error('Failed to calculate fee:', err)
+            setCalcError(t('common.error') + ': ' + (err.message || String(err)))
+            setFeeCalculation(null)
         } finally {
             setIsCalculating(false)
         }
@@ -101,7 +107,8 @@ export function BillingModal({ session, onConfirm, onCancel }) {
             startedAt: session.startedAt,
             durationSeconds: session.durationSec || 0,
             pricingMode,
-            discountIds: selectedDiscountIds
+            discountIds: selectedDiscountIds,
+            participantsCount: session.participantsCount || 1
         }
         onConfirm(billing)
     }
@@ -119,6 +126,7 @@ export function BillingModal({ session, onConfirm, onCancel }) {
                 <div className="modal-body">
                     <div className="session-info">
                         <p><strong>{t('ops.cardId')}:</strong> {session.cardId}</p>
+                        <p><strong>{t('billing.participants')}:</strong> ×{session.participantsCount || 1}</p>
                         <p><strong>{t('ops.duration')}:</strong> {formatDuration(session.durationSec || 0)}</p>
                     </div>
 
@@ -172,40 +180,56 @@ export function BillingModal({ session, onConfirm, onCancel }) {
                         </div>
 
                         {/* Fee Calculation Preview */}
-                        {feeCalculation && (
-                            <div className="fee-preview">
-                                <h3>{t('billing.feeBreakdown')}</h3>
-                                <div className="fee-row">
-                                    <span>{t('billing.baseAmount')}:</span>
-                                    <strong>{formatAmount(feeCalculation.baseAmount, feeCalculation.baseAmountCurrency)}</strong>
-                                </div>
-                                <div className="fee-row">
-                                    <span>{t('billing.billedMinutes')}:</span>
-                                    <strong>{feeCalculation.billedMinutes} {t('common.minutes')}</strong>
-                                </div>
-                                {selectedDiscountIds.length > 0 && (
-                                    <div className="fee-row discount-applied">
-                                        <span>{t('billing.discountsApplied')}:</span>
-                                        <span>
-                                            {getApplicableDiscounts()
-                                                .filter(d => selectedDiscountIds.includes(d.id))
-                                                .map(d => d.name)
-                                                .join(', ')}
-                                        </span>
-                                    </div>
-                                )}
-                                <div className="fee-row fee-total">
-                                    <span>{t('billing.finalAmount')}:</span>
-                                    <strong className="amount-highlight">
-                                        {formatAmount(feeCalculation.amount, feeCalculation.amountCurrency)}
-                                    </strong>
-                                </div>
-                            </div>
-                        )}
+                        <div className="fee-preview">
+                            <h3>{t('billing.feeBreakdown')}</h3>
 
-                        {isCalculating && (
-                            <div className="calculating-message">{t('common.calculating')}</div>
-                        )}
+                            {isCalculating && (
+                                <div className="calculating-message">{t('common.calculating')}</div>
+                            )}
+
+                            {calcError && !isCalculating && (
+                                <div className="error-message" style={{ marginBottom: '8px' }}>
+                                    {calcError}
+                                    <button className="btn btn-link" onClick={calculateSessionFee} style={{ marginLeft: '8px' }}>
+                                        {t('common.retry')}
+                                    </button>
+                                </div>
+                            )}
+
+                            {feeCalculation && !isCalculating && !calcError && (
+                                <>
+                                    <div className="fee-row">
+                                        <span>{t('billing.participants')}:</span>
+                                        <strong>×{feeCalculation.participantsCount || session.participantsCount || 1}</strong>
+                                    </div>
+                                    <div className="fee-row">
+                                        <span>{t('billing.baseAmount')}:</span>
+                                        <strong>{formatAmount(feeCalculation.baseAmount, feeCalculation.baseAmountCurrency)}</strong>
+                                    </div>
+                                    <div className="fee-row">
+                                        <span>{t('billing.billedMinutes')}:</span>
+                                        <strong>{feeCalculation.billedMinutes} {t('common.minutes')}</strong>
+                                    </div>
+                                    {selectedDiscountIds.length > 0 && (
+                                        <div className="fee-row discount-applied">
+                                            <span>{t('billing.discountsApplied')}:</span>
+                                            <span>
+                                                {getApplicableDiscounts()
+                                                    .filter(d => selectedDiscountIds.includes(d.id))
+                                                    .map(d => d.name)
+                                                    .join(', ')}
+                                            </span>
+                                        </div>
+                                    )}
+                                    <div className="fee-row fee-total">
+                                        <span>{t('billing.finalAmount')}:</span>
+                                        <strong className="amount-highlight">
+                                            {formatAmount(feeCalculation.amount, feeCalculation.amountCurrency)}
+                                        </strong>
+                                    </div>
+                                </>
+                            )}
+                        </div>
                     </div>
                 </div>
 
