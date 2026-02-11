@@ -114,6 +114,16 @@ export async function forceStop(sessionId) {
   return stopSession(sessionId)
 }
 
+// Get a fresh server-side snapshot of a session (with up-to-date duration)
+export async function getSessionById(sessionId) {
+  if (!sessionId) throw new Error('Session ID required')
+  try {
+    return await GetSessionByID(sessionId)
+  } catch (err) {
+    throw new Error(`Failed to load session: ${err}`)
+  }
+}
+
 /**
  * Wrapper for GetPricing - get current pricing configuration
  * @returns {Promise<Pricing>}

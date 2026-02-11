@@ -142,16 +142,16 @@ export function AppShell() {
             return
         }
 
-        // Find the session to get its details for the billing modal
-        const session = activeSessions.find(s => s.id === sessionId) || activeSessionForCard
-
-        if (!session) {
-            showToast(t('errors.sessionNotFound'), false)
-            return
+        try {
+            const freshSession = await getSessionById(sessionId)
+            if (!freshSession) {
+                showToast(t('errors.sessionNotFound'), false)
+                return
+            }
+            setBillingModalSession(freshSession)
+        } catch (err) {
+            showToast(String(err), false)
         }
-
-        // Show billing modal
-        setBillingModalSession(session)
     }
 
     const handleBillingConfirm = async (billing) => {
