@@ -20,9 +20,14 @@
     max-width: 600px;
     width: 90%;
     max-height: 90vh;
-    overflow-y: auto;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
+}
+
+.billing-modal {
+    max-width: 1000px;
+    width: 95%;
 }
 
 /* Modal header */
@@ -64,20 +69,70 @@
 .modal-body {
     padding: 20px;
     flex: 1;
+}
+
+.billing-layout {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 20px;
+    align-items: start;
+    min-height: 0;
+}
+
+.billing-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    max-height: calc(90vh - 180px);
     overflow-y: auto;
+    padding-right: 6px;
+}
+
+.billing-summary {
+    position: relative;
+    min-height: 0;
+    max-height: calc(90vh - 180px);
+    overflow-y: auto;
+}
+
+.billing-summary .summary-card {
+    position: sticky;
+    top: 0;
+}
+
+.mobile-only {
+    display: none;
 }
 
 .session-info {
     background: var(--info-bg, #f5f5f5);
-    padding: 12px 16px;
+    padding: 10px 12px;
     border-radius: 6px;
-    margin-bottom: 20px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
 }
 
-.session-info p {
-    margin: 8px 0;
+.session-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--bg-primary, #fff);
+    border: 1px solid var(--border-light, #e0e0e0);
+    border-radius: 999px;
+    font-size: 0.93rem;
     color: var(--text-primary, #333);
+    white-space: nowrap;
 }
+
+.session-chip strong {
+    font-weight: 600;
+}
+
 
 /* Billing form */
 .billing-form {
@@ -185,9 +240,22 @@
 
 .discount-applied {
     background: var(--success-light, #e8f5e9);
-    padding: 8px 12px;
-    border-radius: 4px;
-    margin: 4px 0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin: 6px 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.discount-label {
+    font-weight: 600;
+    color: var(--text-primary, #333);
+}
+
+.discount-list {
+    color: var(--text-secondary, #555);
+    line-height: 1.4;
 }
 
 .calculating-message {
