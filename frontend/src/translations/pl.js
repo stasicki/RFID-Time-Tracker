@@ -90,6 +90,7 @@ export const pl = {
   // Errors & Sessions
   'errors.noCardSelected': 'Nie wybrano karty',
   'errors.sessionNotFound': 'Sesja nie znaleziona',
+  'errors.participantsInvalid': 'Nieprawidłowa liczba uczestników',
   'session.confirmStop': 'Zatrzymać sesję?',
   'session.stopped': 'Zatrzymana sesja',
   'session.started': 'Uruchomiono sesję',

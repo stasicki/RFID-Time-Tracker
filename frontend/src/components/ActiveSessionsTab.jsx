@@ -50,7 +50,8 @@ export function ActiveSessionsTab({
                         durationSeconds: durationSec,
                         pricingMode: 'hourly',
                         discountDisability: false,
-                        discountKDR: false
+                        discountKDR: false,
+                        participantsCount: session.participantsCount || 1
                     })
                     newEstimates[session.id] = result.amount / 100
                 } catch (err) {

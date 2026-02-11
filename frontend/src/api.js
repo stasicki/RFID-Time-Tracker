@@ -169,7 +169,8 @@ export async function setCurrency(currencyCode) {
  */
 export async function calculateFee(payload) {
   try {
-    return await CalculateFee(payload)
+    const payloadWithDefaults = { participantsCount: 1, ...payload }
+    return await CalculateFee(payloadWithDefaults)
   } catch (err) {
     throw new Error(`Failed to calculate fee: ${err}`)
   }
