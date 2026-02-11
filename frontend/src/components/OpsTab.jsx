@@ -13,6 +13,11 @@ export function OpsTab({
     onClearSelected,
     onStartSession,
     onStopSession,
+    participantsCountText,
+    participantsError,
+    onParticipantsChange,
+    onParticipantsBlur,
+    onQuickSelect,
     startBtnRef
 }) {
     const { t } = useLanguage()
@@ -62,11 +67,45 @@ export function OpsTab({
                             ) : (
                                 <div className="session-form">
                                     <p><strong>{t('ops.status')}:</strong> {t('ops.statusInactive')}</p>
+                                    <div className="participants-group">
+                                        <label className="form-label" style={{ display: 'block', marginBottom: 6 }}>
+                                            {t('ops.participants')}
+                                            <input
+                                                type="text"
+                                                inputMode="numeric"
+                                                pattern="[0-9]*"
+                                                value={participantsCountText}
+                                                onChange={(e) => onParticipantsChange?.(e.target.value)}
+                                                onBlur={onParticipantsBlur}
+                                                onFocus={(e) => e.target.select()}
+                                                className="participants-input"
+                                            />
+                                        </label>
+                                        <div className="participants-quick">
+                                            {[1, 2, 3, 4, 5].map((n) => {
+                                                const active = participantsCountText === String(n)
+                                                return (
+                                                    <button
+                                                        key={n}
+                                                        type="button"
+                                                        className={`quick-btn${active ? ' quick-btn-active' : ''}`}
+                                                        onClick={() => onQuickSelect?.(n)}
+                                                        aria-label={`${t('ops.participants')} ×${n}`}
+                                                    >
+                                                        ×{n}
+                                                    </button>
+                                                )
+                                            })}
+                                        </div>
+                                        {participantsError && (
+                                            <div className="form-error" role="alert">{participantsError}</div>
+                                        )}
+                                    </div>
                                     <button
                                         ref={startBtnRef}
                                         type="button"
                                         className="btn-start"
-                                        onClick={() => onStartSession()}
+                                        onClick={() => onStartSession(participantsCountText)}
                                     >
                                         {t('ops.startButton')}
                                     </button>
