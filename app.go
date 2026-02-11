@@ -41,10 +41,11 @@ func (a *App) startup(ctx context.Context) {
 // ----- DTOs exposed to frontend -----
 
 type Session struct {
-	ID        int64  `json:"id"`
-	CardID    string `json:"cardId"`
-	StartedAt string `json:"startedAt"`
-	Duration  int64  `json:"durationSec"`
+	ID                int64  `json:"id"`
+	CardID            string `json:"cardId"`
+	StartedAt         string `json:"startedAt"`
+	Duration          int64  `json:"durationSec"`
+	ParticipantsCount int64  `json:"participantsCount"`
 }
 
 type SessionHistoryItem struct {
@@ -61,6 +62,7 @@ type SessionHistoryItem struct {
 	BilledMinutes      int    `json:"billedMinutes"`
 	BaseAmount         int    `json:"baseAmount"`
 	BaseAmountCurrency string `json:"baseAmountCurrency"`
+	ParticipantsCount  int    `json:"participantsCount"`
 }
 
 type Pricing struct {
@@ -92,6 +94,7 @@ type BillingPayload struct {
 	DiscountDisability bool    `json:"discountDisability"`
 	DiscountKDR        bool    `json:"discountKdr"`
 	DiscountIDs        []int64 `json:"discountIds"` // New: IDs of selected discounts
+	ParticipantsCount  int64   `json:"participantsCount"`
 }
 
 type FeeCalculation struct {
@@ -106,6 +109,7 @@ type FeeCalculation struct {
 	AppliedDiscountIDs []int64 `json:"appliedDiscountIds"` // New: IDs that were actually applied
 	IsWeekend          bool    `json:"isWeekend"`
 	RateUsed           int64   `json:"rateUsed"`
+	ParticipantsCount  int64   `json:"participantsCount"`
 }
 
 type PagedResult struct {
@@ -115,7 +119,7 @@ type PagedResult struct {
 
 // StartSession creates a new session for a card ID.
 // Returns error if an active session already exists for this card_id.
-func (a *App) StartSession(cardID string) (*Session, error) {
+func (a *App) StartSession(cardID string, participantsCount int64) (*Session, error) {
 	if a.db == nil {
 		return nil, errors.New("database not ready")
 	}
@@ -123,6 +127,13 @@ func (a *App) StartSession(cardID string) (*Session, error) {
 	cardID = normalizeCardID(cardID)
 	if cardID == "" {
 		return nil, errors.New("empty card ID")
+	}
+
+	if participantsCount == 0 {
+		participantsCount = 1
+	}
+	if participantsCount < 1 {
+		return nil, errors.New("participants count must be at least 1")
 	}
 
 	tx, err := a.db.Begin()
@@ -150,8 +161,8 @@ func (a *App) StartSession(cardID string) (*Session, error) {
 
 	// Create new session.
 	res, err := tx.Exec(
-		`INSERT INTO sessions(card_id, started_at) VALUES(?, ?)`,
-		cardID, now.Format(time.RFC3339),
+		`INSERT INTO sessions(card_id, started_at, participants_count) VALUES(?, ?, ?)`,
+		cardID, now.Format(time.RFC3339), participantsCount,
 	)
 	if err != nil {
 		return nil, err
@@ -232,12 +243,12 @@ func (a *App) GetActiveSessionByCardID(cardID string) (*Session, error) {
 
 	var s Session
 	err := a.db.QueryRow(`
-		SELECT s.id, s.card_id, s.started_at
+		SELECT s.id, s.card_id, s.started_at, COALESCE(s.participants_count, 1)
 		FROM sessions s
 		WHERE s.card_id=? AND s.ended_at IS NULL
 		ORDER BY s.id DESC
 		LIMIT 1
-	`, cardID).Scan(&s.ID, &s.CardID, &s.StartedAt)
+	`, cardID).Scan(&s.ID, &s.CardID, &s.StartedAt, &s.ParticipantsCount)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -254,7 +265,7 @@ func (a *App) GetActiveSessionByCardID(cardID string) (*Session, error) {
 
 func (a *App) ListActiveSessions() ([]Session, error) {
 	rows, err := a.db.Query(`
-		SELECT s.id, s.card_id, s.started_at
+		SELECT s.id, s.card_id, s.started_at, COALESCE(s.participants_count, 1)
 		FROM sessions s
 		WHERE s.ended_at IS NULL
 		ORDER BY s.started_at ASC
@@ -268,7 +279,7 @@ func (a *App) ListActiveSessions() ([]Session, error) {
 	var out []Session
 	for rows.Next() {
 		var s Session
-		if err := rows.Scan(&s.ID, &s.CardID, &s.StartedAt); err != nil {
+		if err := rows.Scan(&s.ID, &s.CardID, &s.StartedAt, &s.ParticipantsCount); err != nil {
 			return nil, err
 		}
 		startedAt, _ := time.Parse(time.RFC3339, s.StartedAt)
@@ -295,7 +306,7 @@ func (a *App) ListActiveSessionsPaged(limit int, offset int) (PagedResult, error
 
 	// Get paginated results
 	rows, err := a.db.Query(`
-		SELECT s.id, s.card_id, s.started_at
+		SELECT s.id, s.card_id, s.started_at, COALESCE(s.participants_count, 1)
 		FROM sessions s
 		WHERE s.ended_at IS NULL
 		ORDER BY s.started_at ASC
@@ -310,7 +321,7 @@ func (a *App) ListActiveSessionsPaged(limit int, offset int) (PagedResult, error
 	var items []Session
 	for rows.Next() {
 		var s Session
-		if err := rows.Scan(&s.ID, &s.CardID, &s.StartedAt); err != nil {
+		if err := rows.Scan(&s.ID, &s.CardID, &s.StartedAt, &s.ParticipantsCount); err != nil {
 			return PagedResult{}, err
 		}
 		startedAt, _ := time.Parse(time.RFC3339, s.StartedAt)
@@ -368,7 +379,7 @@ func (a *App) ListSessionHistory(limit int, offset int, fromISO string, toISO st
 	}
 
 	querySQL := `
-		SELECT s.id, s.card_id, s.started_at, COALESCE(s.ended_at, '')
+		SELECT s.id, s.card_id, s.started_at, COALESCE(s.ended_at, ''), COALESCE(s.participants_count, 1)
 		FROM sessions s
 		` + whereClause + `
 		ORDER BY s.started_at DESC
@@ -385,7 +396,7 @@ func (a *App) ListSessionHistory(limit int, offset int, fromISO string, toISO st
 	var out []SessionHistoryItem
 	for rows.Next() {
 		var item SessionHistoryItem
-		if err := rows.Scan(&item.ID, &item.CardID, &item.StartedAt, &item.EndedAt); err != nil {
+		if err := rows.Scan(&item.ID, &item.CardID, &item.StartedAt, &item.EndedAt, &item.ParticipantsCount); err != nil {
 			return nil, err
 		}
 		item.DurationSec = computeDurationSeconds(item.StartedAt, item.EndedAt)
@@ -444,7 +455,7 @@ func (a *App) ListSessionHistoryPaged(limit int, offset int, fromISO string, toI
 		       COALESCE(s.pricing_mode, ''),
 		       COALESCE(s.discount_disability, 0), COALESCE(s.discount_kdr, 0),
 		       COALESCE(s.billed_minutes, 0), COALESCE(s.base_amount, 0), 
-		       COALESCE(s.base_amount_currency, '')
+		       COALESCE(s.base_amount_currency, ''), COALESCE(s.participants_count, 1)
 		FROM sessions s
 		` + whereClause + `
 		ORDER BY s.started_at DESC
@@ -464,7 +475,7 @@ func (a *App) ListSessionHistoryPaged(limit int, offset int, fromISO string, toI
 		if err := rows.Scan(&item.ID, &item.CardID, &item.StartedAt, &item.EndedAt,
 			&item.Amount, &item.AmountCurrency, &item.PricingMode,
 			&item.DiscountDisability, &item.DiscountKDR,
-			&item.BilledMinutes, &item.BaseAmount, &item.BaseAmountCurrency); err != nil {
+			&item.BilledMinutes, &item.BaseAmount, &item.BaseAmountCurrency, &item.ParticipantsCount); err != nil {
 			return PagedResult{}, err
 		}
 		item.DurationSec = computeDurationSeconds(item.StartedAt, item.EndedAt)
@@ -483,10 +494,10 @@ func (a *App) ListSessionHistoryPaged(limit int, offset int, fromISO string, toI
 func (a *App) getSessionByID(sessionID int64) (Session, error) {
 	var s Session
 	err := a.db.QueryRow(`
-		SELECT id, card_id, started_at
+		SELECT id, card_id, started_at, COALESCE(participants_count, 1)
 		FROM sessions
 		WHERE id=?
-	`, sessionID).Scan(&s.ID, &s.CardID, &s.StartedAt)
+	`, sessionID).Scan(&s.ID, &s.CardID, &s.StartedAt, &s.ParticipantsCount)
 	if err != nil {
 		return Session{}, err
 	}
@@ -547,6 +558,14 @@ func (a *App) SetCurrency(currencyCode string) error {
 
 // CalculateFee calculates session fee with discount logic
 func (a *App) CalculateFee(payload BillingPayload) (*FeeCalculation, error) {
+	participantsCount := payload.ParticipantsCount
+	if participantsCount == 0 {
+		participantsCount = 1
+	}
+	if participantsCount < 1 {
+		return nil, errors.New("participants count must be at least 1")
+	}
+
 	// Get pricing configuration
 	pricing, err := a.GetPricing()
 	if err != nil {
@@ -685,6 +704,9 @@ func (a *App) CalculateFee(payload BillingPayload) (*FeeCalculation, error) {
 		}
 	}
 
+	finalAmount = finalAmount * participantsCount
+	baseAmount = baseAmount * participantsCount
+
 	return &FeeCalculation{
 		Amount:             finalAmount,
 		AmountCurrency:     pricing.DefaultCurrency,
@@ -697,6 +719,7 @@ func (a *App) CalculateFee(payload BillingPayload) (*FeeCalculation, error) {
 		IsWeekend:          isWeekend,
 		RateUsed:           rateUsed,
 		AppliedDiscountIDs: appliedDiscountIDs,
+		ParticipantsCount:  participantsCount,
 	}, nil
 }
 
@@ -704,7 +727,8 @@ func (a *App) CalculateFee(payload BillingPayload) (*FeeCalculation, error) {
 func (a *App) StopSessionWithBilling(sessionID int64, billing BillingPayload) error {
 	// Get session to verify it exists and get start time
 	var startedAt string
-	err := a.db.QueryRow("SELECT started_at FROM sessions WHERE id = ? AND ended_at IS NULL", sessionID).Scan(&startedAt)
+	var participantsCount int64
+	err := a.db.QueryRow("SELECT started_at, COALESCE(participants_count, 1) FROM sessions WHERE id = ? AND ended_at IS NULL", sessionID).Scan(&startedAt, &participantsCount)
 	if err != nil {
 		return err
 	}
@@ -712,6 +736,17 @@ func (a *App) StopSessionWithBilling(sessionID int64, billing BillingPayload) er
 	// Use provided start time or fall back to database value
 	if billing.StartedAt == "" {
 		billing.StartedAt = startedAt
+	}
+	billing.ParticipantsCount = participantsCount
+
+	// Recompute duration on the server side to avoid stale client values
+	startTime, err := time.Parse(time.RFC3339, startedAt)
+	if err != nil {
+		return err
+	}
+	billing.DurationSeconds = int64(time.Since(startTime).Seconds())
+	if billing.DurationSeconds < 0 {
+		billing.DurationSeconds = 0
 	}
 
 	// Calculate the fee
@@ -746,6 +781,19 @@ func (a *App) StopSessionWithBilling(sessionID int64, billing BillingPayload) er
 		feeCalc.BilledMinutes, feeCalc.BaseAmount, feeCalc.BaseAmountCurrency, string(discountIDsJSON), sessionID)
 
 	return err
+}
+
+// GetSessionByID returns the current session row with duration calculated from startedAt at request time.
+// The duration is computed in-memory; the underlying DB row is not mutated.
+func (a *App) GetSessionByID(sessionID int64) (*Session, error) {
+	if a.db == nil {
+		return nil, errors.New("database not ready")
+	}
+	s, err := a.getSessionByID(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
 }
 
 func computeDurationSeconds(startedAt string, endedAt string) int64 {
