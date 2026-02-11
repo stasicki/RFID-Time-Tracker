@@ -35,6 +35,16 @@
     padding: 20px 0;
 }
 
+.tab-content h2 {
+    margin: 0 0 12px 0;
+    color: var(--text-primary);
+    font-size: 1.4rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .tab-pane {
     animation: fadeIn 0.2s;
 }
@@ -75,6 +85,7 @@
 }
 
 .card-details {
+    padding: 0 12px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -337,6 +348,11 @@
     text-align: center;
     color: var(--text-muted);
     padding: 20px;
+}
+
+/* Active Sessions Tab */
+.activeSessions-tab {
+    padding: 0 20px;
 }
 
 /* History Tab */
