@@ -300,8 +300,13 @@ export function AppShell() {
 
     // ===== Auto-focus Start Button for START Form =====
     useEffect(() => {
-        if (needsStartForm && startBtnRef && startBtnRef.current) {
-            // Small delay to ensure DOM is ready
+        if (!needsStartForm) return
+
+        // Prefer participant input focus (handled in OpsTab). Only fall back to start button if the input is absent.
+        const participantInput = document.querySelector('.participants-input')
+        if (participantInput) return
+
+        if (startBtnRef && startBtnRef.current) {
             setTimeout(() => startBtnRef.current?.focus(), 50)
         }
     }, [needsStartForm, startBtnRef])
