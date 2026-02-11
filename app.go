@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -25,7 +26,17 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 
-	db, err := openDB("rfid-time-tracker.db")
+	dataDir, err := getAppDataDir()
+	if err != nil {
+		panic(err)
+	}
+
+	if _, err := ensureLogsDir(dataDir); err != nil {
+		panic(err)
+	}
+
+	dbPath := filepath.Join(dataDir, dbFileName)
+	db, err := openDB(dbPath)
 	if err != nil {
 		panic(err)
 	}
@@ -951,15 +962,28 @@ func (a *App) loadInitFile() error {
 		return err
 	}
 	if appliedValue == "1" {
+		fmt.Println("init.json: seed already applied; skipping")
 		return nil // Already initialized
 	}
 
-	// Try to read init.json
-	initData, err := os.ReadFile("init.json")
+	exeDir, err := legacyDataDir()
 	if err != nil {
+		return err
+	}
+
+	srcPath := filepath.Join(exeDir, configFileName)
+	if _, err := os.Stat(srcPath); err != nil {
 		if os.IsNotExist(err) {
-			return nil // File doesn't exist, skip
+			fmt.Printf("init.json: not found at %s; skipping seeding\n", srcPath)
+			return nil
 		}
+		return err
+	}
+
+	fmt.Printf("init.json: exe dir=%s, found=%t\n", exeDir, true)
+
+	initData, err := os.ReadFile(srcPath)
+	if err != nil {
 		return err
 	}
 
@@ -1051,6 +1075,8 @@ func (a *App) loadInitFile() error {
 	if err != nil {
 		return err
 	}
+
+	fmt.Printf("init.json applied from %s\n", srcPath)
 
 	return nil
 }
