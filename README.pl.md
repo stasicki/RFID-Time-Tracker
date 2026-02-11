@@ -22,9 +22,6 @@ Nie jest to jego oficjalna kontynuacja ani fork — aplikacja została napisana 
 * **Historia sesji**
   Pełna historia wejść/wyjść wraz z czasem trwania.
 
-* **Zarządzanie kartami**
-  Lista kart RFID oraz ich status.
-
 * **Tryb offline (offline‑first)**
   Dane przechowywane lokalnie w bazie SQLite — brak zależności od Internetu.
 

@@ -22,9 +22,6 @@ It is **not affiliated with or derived from that software**.
 - **Session History**  
   Full history of sessions with timestamps and duration.
 
-- **Card Management**  
-  View registered cards and their current status.
-
 - **Offline-first**  
   SQLite local database — no network required.
 
