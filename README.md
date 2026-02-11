@@ -73,6 +73,16 @@ build/bin/
 
 ---
 
+## Data Storage Location
+
+The app keeps its SQLite database, config files, and logs in per-user folders (not in the install directory) to avoid permission issues such as Windows Program Files. Data stays in place across upgrades, and you can back up the whole folder safely.
+
+- **Windows:** `%LOCALAPPDATA%\RFID-Time-Tracker\` (e.g. `C:\Users\<user>\AppData\Local\RFID-Time-Tracker\`)
+- **Linux:** `$XDG_DATA_HOME/RFID-Time-Tracker` if set, otherwise `~/.local/share/RFID-Time-Tracker/`
+- **macOS:** `~/Library/Application Support/RFID-Time-Tracker/`
+
+---
+
 ## Requirements
 
 ### Runtime

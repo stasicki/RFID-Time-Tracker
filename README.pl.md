@@ -73,6 +73,16 @@ build/bin/
 
 ---
 
+## Lokalizacja przechowywania danych
+
+Aplikacja zapisuje bazę SQLite, pliki konfiguracyjne i logi w katalogach użytkownika (nie w folderze instalacyjnym). Dzięki temu nie ma problemów z uprawnieniami (np. w Program Files na Windows), dane pozostają po aktualizacjach i możesz bezpiecznie wykonać kopię całego katalogu.
+
+- **Windows:** `%LOCALAPPDATA%\RFID-Time-Tracker\` (np. `C:\Users\<user>\AppData\Local\RFID-Time-Tracker\`)
+- **Linux:** `$XDG_DATA_HOME/RFID-Time-Tracker` jeśli ustawione, w przeciwnym razie `~/.local/share/RFID-Time-Tracker/`
+- **macOS:** `~/Library/Application Support/RFID-Time-Tracker/`
+
+---
+
 ## Wymagania
 
 ### Do uruchomienia

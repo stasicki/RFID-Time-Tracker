@@ -19,7 +19,7 @@ func main() {
 	err := wails.Run(&options.App{
 		Title:     "RFID Time Tracker",
 		Width:     1000,
-		Height:    800,
+		Height:    640,
 		MinWidth:  780,
 		MinHeight: 620,
 		AssetServer: &assetserver.Options{
